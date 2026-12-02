@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0b0e1a" />
+<title>מפת GTA 6 בעברית · המדריך השלם</title>
+<meta name="description" content="המפה האינטראקטיבית של GTA 6 בעברית — מסכות, שוד, רכבים, פריטים נסתרים וקודים. חיפוש בעברית על כל מדינת Leonida." />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root{
+    --bg:#0b0e1a; --panel:#131829; --panel2:#1b2138;
+    --pink:#ff2e88; --cyan:#17e0c9; --gold:#ffcc33;
+    --text:#eef1fb; --muted:#8b93b0; --line:#262d47;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Heebo","Assistant",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg);color:var(--text);overflow:hidden;
+    display:flex;flex-direction:column;height:100dvh;
+  }
+  /* Header */
+  header{
+    display:flex;align-items:center;gap:10px;padding:10px 14px;
+    background:linear-gradient(90deg,#131829,#1b2138);
+    border-bottom:1px solid var(--line);z-index:600;
+  }
+  .logo{font-weight:800;font-size:18px;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+  .logo .v{color:var(--pink)}.logo .six{color:var(--cyan)}
+  .badge{font-size:11px;color:var(--bg);background:var(--gold);padding:2px 8px;border-radius:999px;font-weight:700}
+  /* Search */
+  .searchbar{flex:1;position:relative}
+  .searchbar input{
+    width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:12px;padding:10px 38px 10px 12px;font-size:15px;outline:none;font-family:inherit;
+  }
+  .searchbar input:focus{border-color:var(--pink)}
+  .searchbar .ic{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+  .results{
+    position:absolute;top:46px;right:0;left:0;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;overflow:hidden;z-index:700;display:none;
+    max-height:50vh;overflow-y:auto;
+  }
+  .results.show{display:block}
+  .results .r{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+  .results .r:hover,.results .r:active{background:var(--panel2)}
+  .results .r small{color:var(--muted);display:block}
+  /* Filters */
+  .filters{display:flex;gap:8px;padding:8px 14px;overflow-x:auto;background:var(--panel);border-bottom:1px solid var(--line);z-index:500}
+  .filters::-webkit-scrollbar{display:none}
+  .chip{
+    white-space:nowrap;font-size:13px;padding:6px 12px;border-radius:999px;
+    background:var(--panel2);border:1px solid var(--line);color:var(--text);cursor:pointer;
+    display:flex;align-items:center;gap:5px;transition:.15s;
+  }
+  .chip.off{opacity:.4}
+  .chip .dot{width:9px;height:9px;border-radius:50%}
+  /* Map */
+  #map{flex:1;background:#070910}
+  .leaflet-container{background:#070910}
+  /* Popup */
+  .leaflet-popup-content-wrapper{background:var(--panel);color:var(--text);border-radius:14px;border:1px solid var(--line)}
+  .leaflet-popup-tip{background:var(--panel)}
+  .leaflet-popup-content{margin:12px 14px;direction:rtl;font-family:inherit}
+  .pop h3{font-size:15px;margin-bottom:6px;color:var(--cyan)}
+  .pop .cat{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .pop p{font-size:13px;line-height:1.5;margin-bottom:8px}
+  .pop ul{margin-right:16px;font-size:12px;color:var(--gold);line-height:1.6}
+  /* marker icon */
+  .mk{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px rgba(0,0,0,.5);border:2px solid #0008}
+  .mk span{transform:rotate(45deg);font-size:15px}
+  /* footer hint */
+  .hint{position:absolute;bottom:14px;right:14px;left:14px;text-align:center;font-size:11px;color:var(--muted);z-index:400;pointer-events:none}
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo"><span class="v">GTA</span><span class="six">6</span>&nbsp;עברית <span class="badge">מפה</span></div>
+    <div class="searchbar">
+      <span class="ic">🔍</span>
+      <input id="q" type="search" placeholder="חיפוש... למשל: איפה קונים מסכות" autocomplete="off" />
+      <div class="results" id="results"></div>
+    </div>
+  </header>
+
+  <div class="filters" id="filters"></div>
+
+  <div id="map"></div>
+  <div class="hint">אב-טיפוס · נקודות לדוגמה · הגרסה המלאה בדרך 🐾</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const W=2000, H=1400; // virtual map image size
+const map = L.map('map',{crs:L.CRS.Simple,minZoom:-2,maxZoom:2,zoomControl:false,attributionControl:false});
+L.control.zoom({position:'topleft'}).addTo(map);
+const bounds=[[0,0],[H,W]];
+// stylized background (gradient grid stands in for the real Leonida map asset)
+const bg = L.imageOverlay('map-bg.svg', bounds);
+bg.addTo(map);
+map.fitBounds(bounds);
+
+let DATA=null, active=new Set(), markers={};
+
+function pct(x,y){ return [ (1-y/100)*H, (x/100)*W ]; } // x%,y% -> leaflet [lat=y,lng=x]
+
+function mkIcon(cat){
+  return L.divIcon({className:'',html:`<div class="mk" style="background:${cat.color}"><span>${cat.icon}</span></div>`,iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]});
+}
+
+function render(){
+  const cats=Object.fromEntries(DATA.categories.map(c=>[c.id,c]));
+  // filters
+  const fc=document.getElementById('filters'); fc.innerHTML='';
+  DATA.categories.forEach(c=>{
+    active.add(c.id);
+    const el=document.createElement('div'); el.className='chip'; el.dataset.id=c.id;
+    el.innerHTML=`<span class="dot" style="background:${c.color}"></span>${c.icon} ${c.label}`;
+    el.onclick=()=>{ if(active.has(c.id)){active.delete(c.id);el.classList.add('off');}else{active.add(c.id);el.classList.remove('off');} refresh(); };
+    fc.appendChild(el);
+  });
+  // markers
+  DATA.points.forEach(p=>{
+    const c=cats[p.cat]; const [la,ln]=pct(p.x,p.y);
+    const tips=(p.tips||[]).map(t=>`<li>${t}</li>`).join('');
+    const m=L.marker([la,ln],{icon:mkIcon(c)}).bindPopup(
+      `<div class="pop"><h3>${p.name}</h3><div class="cat">${c.icon} ${c.label}</div><p>${p.desc}</p>${tips?`<ul>${tips}</ul>`:''}</div>`
+    );
+    m._cat=p.cat; markers[p.id]=m; m.addTo(map);
+  });
+}
+function refresh(){ Object.values(markers).forEach(m=>{ if(active.has(m._cat)) m.addTo(map); else map.removeLayer(m); }); }
+
+// search
+const q=document.getElementById('q'), res=document.getElementById('results');
+function search(){
+  const v=q.value.trim(); if(!v){res.classList.remove('show');return;}
+  const hits=DATA.points.filter(p=>(p.name+' '+p.desc+' '+(p.tips||[]).join(' ')).includes(v)).slice(0,8);
+  if(!hits.length){res.innerHTML='<div class="r">לא נמצאו תוצאות</div>';res.classList.add('show');return;}
+  res.innerHTML=hits.map(p=>{const c=DATA.categories.find(c=>c.id===p.cat);return `<div class="r" data-id="${p.id}">${c.icon} ${p.name}<small>${c.label}</small></div>`}).join('');
+  res.classList.add('show');
+  res.querySelectorAll('.r').forEach(r=>r.onclick=()=>{const p=DATA.points.find(x=>x.id===r.dataset.id);const[la,ln]=pct(p.x,p.y);map.setView([la,ln],1);markers[p.id].openPopup();res.classList.remove('show');q.blur();});
+}
+q.addEventListener('input',search);
+document.addEventListener('click',e=>{if(!e.target.closest('.searchbar'))res.classList.remove('show')});
+
+fetch('../data/points.json').then(r=>r.json()).then(d=>{DATA=d;render();}).catch(()=>{
+  // fallback inline so prototype works even without server
+  fetch('points.json').then(r=>r.json()).then(d=>{DATA=d;render();});
+});
+</script>
+</body>
+</html>
