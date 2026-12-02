@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1400" viewBox="0 0 2000 1400">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1228"/>
+      <stop offset="1" stop-color="#061018"/>
+    </linearGradient>
+    <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16314a"/>
+      <stop offset="1" stop-color="#0e2436"/>
+    </linearGradient>
+    <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M80 0H0V80" fill="none" stroke="#1b3550" stroke-width="1" opacity="0.5"/>
+    </pattern>
+  </defs>
+  <rect width="2000" height="1400" fill="url(#sea)"/>
+  <rect width="2000" height="1400" fill="url(#grid)"/>
+  <!-- stylized Leonida landmass (our own abstract art, not Rockstar's map) -->
+  <path d="M520 220 Q900 140 1300 230 Q1620 300 1680 560 Q1720 820 1520 1020 Q1300 1230 980 1200 Q640 1170 500 940 Q380 720 430 480 Q470 300 520 220 Z"
+        fill="url(#land)" stroke="#2a5578" stroke-width="3"/>
+  <!-- coastline glow -->
+  <path d="M520 220 Q900 140 1300 230 Q1620 300 1680 560 Q1720 820 1520 1020 Q1300 1230 980 1200 Q640 1170 500 940 Q380 720 430 480 Q470 300 520 220 Z"
+        fill="none" stroke="#17e0c9" stroke-width="2" opacity="0.25"/>
+  <!-- city blocks hint (Vice City) -->
+  <g opacity="0.35" stroke="#2f5f82" stroke-width="2" fill="none">
+    <rect x="1120" y="560" width="220" height="160" rx="6"/>
+    <rect x="1160" y="600" width="60" height="50"/>
+    <rect x="1240" y="600" width="60" height="50"/>
+    <rect x="1160" y="665" width="140" height="35"/>
+    <line x1="900" y1="500" x2="1200" y2="560"/>
+    <line x1="1200" y1="560" x2="1000" y2="900"/>
+  </g>
+  <text x="1230" y="540" fill="#4d7ea0" font-family="Heebo,sans-serif" font-size="34" font-weight="700" text-anchor="middle">VICE CITY</text>
+  <text x="820" y="420" fill="#39617f" font-family="Heebo,sans-serif" font-size="26" text-anchor="middle">LEONIDA</text>
+  <text x="1000" y="1330" fill="#2a4a63" font-family="Heebo,sans-serif" font-size="18" text-anchor="middle">מפת אב-טיפוס · איור מקורי (לא מפת Rockstar)</text>
+</svg>
